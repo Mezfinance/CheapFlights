@@ -1,0 +1,32 @@
+# Flights to watch. Each leg is tracked separately (one-way), so a pricey
+# outbound doesn't hide a cheap return. Dates are departure dates.
+#
+# API cost: each check makes one Google Flights call per leg per date.
+# 2 legs x 7 dates = 14 calls per check. Keep date windows tight.
+
+settings:
+  currency: AUD
+  rules:
+    min_drop_pct: 5       # cheapest fare for a date must fall at least 5%...
+    min_drop_abs: 20      # ...and at least $20 to alert
+    flight_drop_pct: 15   # a specific flight must fall 15% to alert on its own
+
+watches:
+  # CHANGE "MEL" to your home airport (SYD, BNE, PER, ADL, OOL, DRW...).
+  - name: Bali outbound
+    origin: MEL
+    destination: DPS
+    depart_from: 2026-12-12
+    depart_to: 2026-12-18
+    adults: 2
+    max_price: 500        # total for both adults; alerts whenever it's at or below this
+    # max_stops: 0        # uncomment for direct flights only
+    # airlines: [JQ, VA, QZ, ID]   # optional filter by IATA code
+
+  - name: Bali return
+    origin: DPS
+    destination: MEL
+    depart_from: 2026-12-19
+    depart_to: 2026-12-27
+    adults: 2
+    enabled: false        # turn on once the outbound looks bookable
