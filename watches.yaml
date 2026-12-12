@@ -19,7 +19,10 @@ watches:
     depart_from: 2026-12-12
     depart_to: 2026-12-18
     adults: 2
-    max_price: 500        # total for both adults; alerts whenever it's at or below this
+    children: 3           # aged 2-11 (use `infants:` for under-2s on a lap)
+    # Prices are totals for all 5. Set max_price to get an alert whenever the
+    # total is at or below it, e.g. max_price: 3000
+    # max_price: 3000
     # max_stops: 0        # uncomment for direct flights only
     # airlines: [JQ, VA, QZ, ID]   # optional filter by IATA code
 
@@ -29,4 +32,5 @@ watches:
     depart_from: 2026-12-19
     depart_to: 2026-12-27
     adults: 2
+    children: 3
     enabled: false        # turn on once the outbound looks bookable

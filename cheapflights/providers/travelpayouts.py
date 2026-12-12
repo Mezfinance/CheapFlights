@@ -53,7 +53,7 @@ def parse(rows: list[dict], watch: Watch, day: date) -> list[Offer]:
             origin=watch.origin,
             destination=watch.destination,
             depart_date=day,
-            price=float(r["price"]) * watch.adults,
+            price=float(r["price"]) * (watch.adults + watch.children),  # per-seat price; rough for children
             currency=watch.currency,
             airlines=[airline] if airline else [],
             flight_numbers=[f"{airline}{r['flight_number']}"] if r.get("flight_number") else [],

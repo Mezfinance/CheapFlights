@@ -10,7 +10,7 @@ email) when prices drop. It was started to hunt last-minute discounted fares
 2026-12-12.
 
 ## Layout
-- `cheapflights/models.py`: `Watch` (one one-way leg + date window) and `Offer` (one priced itinerary). `Offer.flight_id` = hash of route+date+flight numbers, used to track a specific flight across checks.
+- `cheapflights/models.py`: `Watch` (one one-way leg + date window + party: `adults`, `children` 2-11, `infants` on lap; prices are always totals for the whole party, `Watch.passengers`/`party` for per-person display) and `Offer` (one priced itinerary). `Offer.flight_id` = hash of route+date+flight numbers, used to track a specific flight across checks.
 - `cheapflights/config.py`: loads `watches.yaml` and a minimal `.env` loader (no python-dotenv).
 - `cheapflights/providers/`: one module per source; `active_providers()` turns on any provider whose env vars are set.
   - `google_direct.py`: **primary source, no key.** Fetches google.com/travel/flights directly. Uses `fast-flights` (`create_query` for the protobuf `tfs` param, `fetch_flights_html` for a browser-impersonating fetch) but parses the page itself (`parse_html` / `parse_payload`): the library's parser crashes on unpriced itineraries and drops flight numbers. Payload layout: blocks `payload[2][0]` (best) and `payload[3][0]` (other); itinerary `[0]` = [carrier, names, segments, origin, date, time, dest, date, time, minutes]; price `[1][0][1]`; segment `[22]` = [carrier, number]. Fetches with its own `primp.Client(timeout=GOOGLE_TIMEOUT_SECONDS=30)` because `fast_flights.fetch_flights_html` has no timeout and hung on the user's Mac. Spaces requests `GOOGLE_DELAY_SECONDS` (4) apart and retries `GOOGLE_RETRIES` (1) times when Google serves its "Verifying..." JavaScript bot check (`/sgsync` redirect, ~84 KB page, seen 1 in 4-7 searches, random dates). We do NOT solve that check (no circumvention); the date is skipped until the next hourly run. `payload[5]` looks like price-insight numbers (lowest / typical / range) but is not decoded yet.
@@ -37,9 +37,11 @@ email) when prices drop. It was started to hunt last-minute discounted fares
 - User preferences: work in small steps/sections, don't run agents in parallel, update this file on every push.
 
 ## Status (2026-12-12)
-- v0.2: added keyless direct Google Flights provider. 19 passing tests.
+- v0.2: added keyless direct Google Flights provider.
+- v0.4: children/infants support in every provider, links and alerts. 23 passing tests.
 - v0.3: user runs the check hourly on their Mac via `scripts/mac-schedule.sh`; GitHub schedule turned off. Not yet confirmed installed on the Mac.
 - Mac setup issues fixed: (1) fast-flights 3.1 imports `typing_extensions` without declaring it, so it's now in requirements.txt; (2) runs hung because the library fetch had no timeout, now 30s. Awaiting the user's next dry-run on the Mac.
+- **Party is 2 adults + 3 children (all aged 2-11), confirmed 2026-12-12.** Live family totals MEL->DPS 13-16 Dec: $3,560 (TransNusa 8B19 Sun 13) to $3,863 (Jetstar JQ33/35/43). `max_price` is commented out pending the user's choice. Changing the party changes `Watch.key`, so history starts fresh for the new party.
 - ntfy phone notifications confirmed working by the user (2026-12-12). The topic lives only in the Mac's `.env` (never commit it).
 - Google direct **verified live** from the build container on 2026-12-12: MEL->DPS 12-18 Dec, 2 adults, all 7 dates returned 9-10 itineraries each (after adding the retry). Cheapest seen: JQ35 Tue 15 Dec $1,426; TransNusa 8B19 Sun 13 Dec $1,322 (totals for 2).
 - SerpApi / Duffel / Travelpayouts parsers are still unverified against live responses (no keys).

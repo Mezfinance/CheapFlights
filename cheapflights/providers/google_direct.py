@@ -58,7 +58,7 @@ class GoogleFlightsDirect(Provider):
                                  max_stops=watch.max_stops, airlines=watch.airlines or None)],
             trip="one-way",
             seat=SEATS.get(watch.cabin, "economy"),
-            passengers=Passengers(adults=watch.adults),
+            passengers=Passengers(adults=watch.adults, children=watch.children, infants_on_lap=watch.infants),
             language="en",
             currency=watch.currency,
         )

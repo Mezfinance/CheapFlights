@@ -199,3 +199,36 @@ def test_google_bot_check_page_named(watch):
     html = "<html><title>Verifying...</title>Verifying your request... /sgsync</html>"
     with pytest.raises(ProviderError, match="bot check"):
         parse_html(html, watch, D)
+
+
+# --- passengers -----------------------------------------------------------
+from cheapflights.links import search_links
+
+
+def test_family_watch():
+    w = Watch("f", "MEL", "DPS", D, adults=2, children=3)
+    assert w.passengers == 5 and w.party == "2 adults, 3 children"
+    assert w.key.endswith("-2+3c-economy")
+    assert Watch("a", "MEL", "DPS", D, adults=2).key.endswith("-2-economy")  # adults-only key unchanged
+
+
+def test_passenger_limits():
+    with pytest.raises(ValueError):
+        Watch("x", "MEL", "DPS", D, adults=2, children=8)
+    with pytest.raises(ValueError):
+        Watch("x", "MEL", "DPS", D, adults=1, infants=2)
+
+
+def test_links_include_children():
+    links = search_links("MEL", "DPS", D, adults=2, children=3)
+    assert "childrenv2=8%7C8%7C8" in links["Skyscanner"]
+    assert "2adults/children-8-8-8" in links["Kayak"]
+    assert "adult=2&child=3" in links["Jetstar"]
+
+
+def test_alert_shows_per_person(store):
+    w = Watch("f", "MEL", "DPS", D, adults=2, children=3)
+    run(store, w, "2026-12-11T00:00", [offer(4000)])
+    [a] = run(store, w, "2026-12-11T03:00", [offer(3000)])
+    _, body = format_alert(a)
+    assert "total for 2 adults, 3 children (about AUD 600 per person)" in body

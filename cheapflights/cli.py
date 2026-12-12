@@ -53,8 +53,8 @@ def cmd_check(args) -> int:
                     offers.extend(found)
                     log.info("[%s] %s %s: %d offers", w.name, p.name, d, len(found))
 
-            print(f"\n== {w.name}: {w.origin}->{w.destination} {days[0]}..{days[-1]} "
-                  f"({len(offers)} offers)")
+            print(f"\n== {w.name}: {w.origin}->{w.destination} {days[0]}..{days[-1]}, "
+                  f"prices are totals for {w.party} ({len(offers)} offers)")
             for o in sorted(offers, key=lambda o: o.price)[: args.top]:
                 print("  " + o.summary())
             if args.dry_run or not offers:
@@ -87,7 +87,7 @@ def cmd_history(args) -> int:
 
 
 def cmd_links(args) -> int:
-    for name, url in search_links(args.origin, args.destination, date.fromisoformat(args.date), args.adults).items():
+    for name, url in search_links(args.origin, args.destination, date.fromisoformat(args.date), args.adults, args.children).items():
         print(f"{name:18} {url}")
     return 0
 
@@ -119,6 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     l = sub.add_parser("links", help="print pre-filled search links")
     l.add_argument("origin"); l.add_argument("destination"); l.add_argument("date")
     l.add_argument("--adults", type=int, default=1)
+    l.add_argument("--children", type=int, default=0)
     l.set_defaults(fn=cmd_links)
 
     args = ap.parse_args(argv)

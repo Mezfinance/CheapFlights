@@ -20,6 +20,8 @@ class Watch:
     depart_from: date                # first acceptable departure date
     depart_to: date | None = None    # last acceptable departure date (inclusive); None = single date
     adults: int = 1
+    children: int = 0                # aged 2-11, own seat
+    infants: int = 0                 # under 2, on an adult's lap
     cabin: str = "economy"
     currency: str = "AUD"
     max_price: float | None = None   # alert whenever the total price is at or below this
@@ -34,10 +36,29 @@ class Watch:
             self.depart_to = self.depart_from
         if self.depart_to < self.depart_from:
             raise ValueError(f"{self.name}: depart_to is before depart_from")
+        if self.adults < 1 or self.adults + self.children + self.infants > 9:
+            raise ValueError(f"{self.name}: need 1-9 passengers including at least one adult")
+        if self.infants > self.adults:
+            raise ValueError(f"{self.name}: each lap infant needs an adult")
 
     @property
     def key(self) -> str:
-        return f"{self.origin}-{self.destination}-{self.depart_from}-{self.depart_to}-{self.adults}-{self.cabin}"
+        pax = f"{self.adults}" + (f"+{self.children}c" if self.children else "") + (f"+{self.infants}i" if self.infants else "")
+        return f"{self.origin}-{self.destination}-{self.depart_from}-{self.depart_to}-{pax}-{self.cabin}"
+
+    @property
+    def passengers(self) -> int:
+        """Everyone on the booking; prices are totals for all of them."""
+        return self.adults + self.children + self.infants
+
+    @property
+    def party(self) -> str:
+        parts = [f"{self.adults} adult" + ("s" if self.adults > 1 else "")]
+        if self.children:
+            parts.append(f"{self.children} child" + ("ren" if self.children > 1 else ""))
+        if self.infants:
+            parts.append(f"{self.infants} infant" + ("s" if self.infants > 1 else ""))
+        return ", ".join(parts)
 
     def dates(self, today: date | None = None) -> list[date]:
         """Departure dates still in the future (or today)."""

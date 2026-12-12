@@ -29,7 +29,10 @@ class Duffel(Provider):
         body = {"data": {
             "slices": [{"origin": watch.origin, "destination": watch.destination,
                         "departure_date": day.isoformat()}],
-            "passengers": [{"type": "adult"} for _ in range(watch.adults)],
+            # Duffel prices children by age; we assume 8 for children and 1 for lap infants.
+            "passengers": [{"type": "adult"} for _ in range(watch.adults)]
+                          + [{"age": 8} for _ in range(watch.children)]
+                          + [{"age": 1} for _ in range(watch.infants)],
             "cabin_class": watch.cabin,
         }}
         if watch.max_stops is not None:

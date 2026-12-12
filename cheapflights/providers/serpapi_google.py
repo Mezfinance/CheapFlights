@@ -31,6 +31,8 @@ class SerpApiGoogleFlights(Provider):
             "outbound_date": day.isoformat(),
             "type": 2,  # one-way
             "adults": watch.adults,
+            "children": watch.children,
+            "infants_on_lap": watch.infants,
             "travel_class": CABINS.get(watch.cabin, 1),
             "currency": watch.currency,
             "hl": "en",

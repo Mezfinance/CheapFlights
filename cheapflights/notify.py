@@ -25,14 +25,16 @@ def format_alert(a: Alert) -> tuple[str, str]:
     o = a.offer
     pct = f" (-{a.drop_pct:.0f}%)" if a.drop_pct else ""
     title = f"{TITLES.get(a.kind, a.kind)}: {o.origin}->{o.destination} {o.depart_date:%a %d %b} {o.currency} {o.price:,.0f}{pct}"
-    lines = [o.summary(), *[f"- {r}" for r in a.reasons]]
+    lines = [o.summary(),
+             f"- total for {a.watch.party} (about {o.currency} {o.price / a.watch.passengers:,.0f} per person)",
+             *[f"- {r}" for r in a.reasons]]
     if o.note:
         lines.append(f"- {o.note}")
     if o.cached:
         lines.append("- cached price: confirm it on the airline site before relying on it")
     if o.booking_url:
         lines.append(f"\nBook/check: {o.booking_url}")
-    links = search_links(o.origin, o.destination, o.depart_date, a.watch.adults)
+    links = search_links(o.origin, o.destination, o.depart_date, a.watch.adults, a.watch.children)
     lines.append("\nCompare: " + " | ".join(f"{k}: {v}" for k, v in list(links.items())[:5]))
     return title, "\n".join(lines)
 
