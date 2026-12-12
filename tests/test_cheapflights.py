@@ -193,3 +193,9 @@ def test_google_blocked_page_raises(watch):
 def test_google_no_flights(watch):
     html = '<script class="ds:1">AF_initDataCallback({data:null, errorHasStatus: true, x});</script>'
     assert parse_html(html, watch, D) == []
+
+
+def test_google_bot_check_page_named(watch):
+    html = "<html><title>Verifying...</title>Verifying your request... /sgsync</html>"
+    with pytest.raises(ProviderError, match="bot check"):
+        parse_html(html, watch, D)

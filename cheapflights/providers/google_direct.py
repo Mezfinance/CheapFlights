@@ -1,13 +1,19 @@
 """Google Flights, fetched directly. No API key, no per-search cost.
 
-`fast-flights` builds the protobuf `tfs` query and fetches the page with a
-browser-like TLS fingerprint. We parse the embedded JSON ourselves because
+`fast-flights` builds the protobuf `tfs` query; we fetch the page with its
+`primp` client (browser-like TLS fingerprint) but with a timeout, because the
+library's own fetch has none and can hang. We parse the embedded JSON ourselves because
 the library's parser crashes on itineraries without a price and drops flight
 numbers, which we need for per-flight drop tracking.
 
 The payload is Google's internal format and can change without notice. If it
 does, `parse_payload` raises ProviderError and the other providers carry on.
 Requests are spaced out (see DELAY) to stay polite and avoid being blocked.
+
+Google sometimes answers with a "Verifying..." JavaScript bot check
+(`/sgsync` redirect). We deliberately do not try to solve it (personal-use
+scope, no circumvention): we ask once more later with a fresh session, and
+otherwise skip that date until the next scheduled check.
 """
 from __future__ import annotations
 
@@ -24,6 +30,8 @@ from .base import Provider, ProviderError
 
 DELAY = float(os.environ.get("GOOGLE_DELAY_SECONDS", "4"))
 RETRIES = int(os.environ.get("GOOGLE_RETRIES", "1"))
+TIMEOUT = float(os.environ.get("GOOGLE_TIMEOUT_SECONDS", "30"))
+URL = "https://www.google.com/travel/flights"
 SEATS = {"economy": "economy", "premium_economy": "premium-economy", "business": "business", "first": "first"}
 _SCRIPT = re.compile(r"<script[^>]*class=\"ds:1\"[^>]*>(.*?)</script>", re.S)
 
@@ -38,7 +46,8 @@ class GoogleFlightsDirect(Provider):
 
     def search(self, watch: Watch, day: date) -> list[Offer]:
         try:
-            from fast_flights import FlightQuery, Passengers, create_query, fetch_flights_html
+            from fast_flights import FlightQuery, Passengers, create_query
+            from primp import Client
         except ImportError as e:  # pragma: no cover
             raise ProviderError(
                 f"google: can't load fast-flights ({e}). Run: {sys.executable} -m pip install -r requirements.txt"
@@ -61,8 +70,11 @@ class GoogleFlightsDirect(Provider):
             if wait > 0:
                 time.sleep(wait)
             try:
-                # Each call uses a fresh client (new cookies), which usually clears the interstitial.
-                html = fetch_flights_html(q, proxy=os.environ.get("GOOGLE_PROXY") or None)
+                # A fresh client (new cookies) each attempt; bot checks usually don't repeat.
+                client = Client(impersonate="chrome_145", impersonate_os="macos", referer=True,
+                                cookie_store=True, timeout=TIMEOUT,
+                                proxy=os.environ.get("GOOGLE_PROXY") or None)
+                html = client.get(URL, params=q.params()).text
                 return parse_html(html, watch, day, url=q.url())
             except ProviderError as e:
                 last_err = e
@@ -76,7 +88,10 @@ class GoogleFlightsDirect(Provider):
 def parse_html(html: str, watch: Watch, day: date, url: str | None = None) -> list[Offer]:
     m = _SCRIPT.search(html)
     if not m:
-        hint = "consent/captcha page" if ("consent" in html.lower() or "captcha" in html.lower()) else "unexpected page"
+        low = html.lower()
+        if "sgsync" in low or "verifying your" in low:
+            raise ProviderError("google: served a bot check instead of results; skipped, will try again next check")
+        hint = "consent/captcha page" if ("consent" in low or "captcha" in low) else "unexpected page"
         raise ProviderError(f"google: no results data ({hint}, {len(html)} bytes)")
     js = m.group(1)
     if "data:" not in js:
