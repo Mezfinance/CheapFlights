@@ -6,8 +6,8 @@ departure-date window in `watches.yaml`; `python -m cheapflights check` polls ev
 configured provider, stores prices in SQLite, and sends alerts (ntfy / Telegram /
 email) when prices drop. It was started to hunt last-minute discounted fares
 (first use case: Australia to Bali (DPS) on Jetstar, where the outbound cost about
-3x the return in Dec 2026). The user's home airport is not confirmed yet: `MEL`
-in `watches.yaml` is a placeholder.
+3x the return in Dec 2026). The user's home airport is Melbourne (`MEL`), confirmed
+2026-12-12.
 
 ## Layout
 - `cheapflights/models.py`: `Watch` (one one-way leg + date window) and `Offer` (one priced itinerary). `Offer.flight_id` = hash of route+date+flight numbers, used to track a specific flight across checks.

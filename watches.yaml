@@ -12,7 +12,7 @@ settings:
     flight_drop_pct: 15   # a specific flight must fall 15% to alert on its own
 
 watches:
-  # CHANGE "MEL" to your home airport (SYD, BNE, PER, ADL, OOL, DRW...).
+  # Home airport: Melbourne (MEL), confirmed by the user.
   - name: Bali outbound
     origin: MEL
     destination: DPS
