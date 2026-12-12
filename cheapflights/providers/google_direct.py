@@ -15,6 +15,7 @@ import json
 import os
 import random
 import re
+import sys
 import time
 from datetime import date
 
@@ -39,7 +40,9 @@ class GoogleFlightsDirect(Provider):
         try:
             from fast_flights import FlightQuery, Passengers, create_query, fetch_flights_html
         except ImportError as e:  # pragma: no cover
-            raise ProviderError("google: pip install fast-flights") from e
+            raise ProviderError(
+                f"google: can't load fast-flights ({e}). Run: {sys.executable} -m pip install -r requirements.txt"
+            ) from e
 
         q = create_query(
             flights=[FlightQuery(date=day.isoformat(), from_airport=watch.origin, to_airport=watch.destination,

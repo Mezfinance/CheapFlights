@@ -66,7 +66,7 @@ def cmd_check(args) -> int:
     finally:
         store.close()
     if total and failures == total:
-        print("Every provider call failed; check your API keys and quotas.", file=sys.stderr)
+        print("Every provider call failed; see the warnings above for the reason.", file=sys.stderr)
         return 1
     return 0
 
