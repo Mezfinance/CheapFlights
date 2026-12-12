@@ -1,8 +1,10 @@
 name: Poll flight prices
 
 on:
-  schedule:
-    - cron: "17 * * * *"   # hourly (UTC). Google Flights is fetched directly, so there is no per-search cost.
+  # Schedule is off: the user runs the hourly check on their Mac (scripts/mac-schedule.sh).
+  # Running both would keep two price histories and send duplicate alerts.
+  # schedule:
+  #   - cron: "17 * * * *"
   workflow_dispatch: {}
 
 concurrency:

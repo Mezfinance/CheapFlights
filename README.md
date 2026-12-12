@@ -45,7 +45,22 @@ python -m cheapflights history
 python -m cheapflights links MEL DPS 2026-12-14 --adults 2
 ```
 
-## Run it on a schedule (free, no server)
+## Run it hourly on a Mac
+
+```bash
+git clone -b claude/nice-noether-fpxvn9 https://github.com/Mezfinance/CheapFlights.git ~/CheapFlights
+cd ~/CheapFlights
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+echo "NTFY_TOPIC=your-topic-name" > .env
+.venv/bin/python -m cheapflights check --dry-run
+./scripts/mac-schedule.sh
+```
+
+The script installs a launchd job that runs `check` every hour (and on wake if the
+Mac was asleep). Logs go to `data/check.log`; remove it with
+`./scripts/mac-schedule.sh uninstall`.
+
+## Or run it on GitHub Actions (schedule currently off)
 
 `.github/workflows/poll.yml` runs `check` every hour on GitHub Actions and keeps
 the price history in the Actions cache. Add your keys under

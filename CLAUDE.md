@@ -23,7 +23,8 @@ email) when prices drop. It was started to hunt last-minute discounted fares
 - `cheapflights/detect.py`: alert rules (`target`, `new_low`, `drop`, `flight_drop`). One merged alert per date; `record_alerts` stores every kind matched so it isn't re-sent at the same price.
 - `cheapflights/notify.py`: formatting + channels. A failure in one channel never blocks the others.
 - `cheapflights/cli.py`: `check [--dry-run] [--provider X]`, `history`, `links`, `providers`.
-- `.github/workflows/poll.yml`: cron hourly; DB persisted via actions/cache (restore-keys prefix) + uploaded as an artifact.
+- `scripts/mac-schedule.sh`: **how the user runs it**: installs a launchd agent (`com.cheapflights.check`, hourly + on wake) on their Mac; `uninstall` removes it. Logs to `data/check.log`.
+- `.github/workflows/poll.yml`: schedule **disabled** (manual dispatch only) because the Mac runs it; re-enable the cron to move polling to GitHub. When on: DB persisted via actions/cache (restore-keys prefix) + uploaded as an artifact.
 - `tests/test_cheapflights.py`: parser tests with sample API payloads + detection tests on a temp DB. Run `python -m pytest -q`.
 - `tests/fixtures/google_mel_dps_2026-12-14.html`: trimmed **real** Google response (MEL->DPS, 14 Dec 2026, 2 adults). If Google changes format, capture a new page and update the fixture + parser.
 
@@ -36,7 +37,8 @@ email) when prices drop. It was started to hunt last-minute discounted fares
 - User preferences: work in small steps/sections, don't run agents in parallel, update this file on every push.
 
 ## Status (2026-12-12)
-- v0.2: added keyless direct Google Flights provider; workflow now hourly. 18 passing tests.
+- v0.2: added keyless direct Google Flights provider. 18 passing tests.
+- v0.3: user runs the check hourly on their Mac via `scripts/mac-schedule.sh`; GitHub schedule turned off. Not yet confirmed installed on the Mac.
 - Google direct **verified live** from the build container on 2026-12-12: MEL->DPS 12-18 Dec, 2 adults, all 7 dates returned 9-10 itineraries each (after adding the retry). Cheapest seen: JQ35 Tue 15 Dec $1,426; TransNusa 8B19 Sun 13 Dec $1,322 (totals for 2).
 - SerpApi / Duffel / Travelpayouts parsers are still unverified against live responses (no keys).
 - Not yet verified: whether Google blocks GitHub Actions runner IPs.
