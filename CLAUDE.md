@@ -39,6 +39,7 @@ email) when prices drop. It was started to hunt last-minute discounted fares
 ## Status (2026-12-12)
 - v0.2: added keyless direct Google Flights provider. 18 passing tests.
 - v0.3: user runs the check hourly on their Mac via `scripts/mac-schedule.sh`; GitHub schedule turned off. Not yet confirmed installed on the Mac.
+- ntfy phone notifications confirmed working by the user (2026-12-12). The topic lives only in the Mac's `.env` (never commit it).
 - Google direct **verified live** from the build container on 2026-12-12: MEL->DPS 12-18 Dec, 2 adults, all 7 dates returned 9-10 itineraries each (after adding the retry). Cheapest seen: JQ35 Tue 15 Dec $1,426; TransNusa 8B19 Sun 13 Dec $1,322 (totals for 2).
 - SerpApi / Duffel / Travelpayouts parsers are still unverified against live responses (no keys).
 - Not yet verified: whether Google blocks GitHub Actions runner IPs.
