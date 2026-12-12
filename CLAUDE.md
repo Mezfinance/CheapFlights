@@ -31,6 +31,7 @@ in `watches.yaml` is a placeholder.
 - Every leg is tracked as a one-way search on purpose (the expensive direction shouldn't hide the cheap one).
 - `run_at` timestamps have microsecond precision; detection compares against the previous `run_at` for that watch.
 - Google direct = 1 search per leg per date per check, ~5s apart. Free, but Google may block datacenter IPs (GitHub runners); fallbacks are running locally, `GOOGLE_PROXY`, or `SERPAPI_KEY`.
+- **Personal use only (user decision, 2026-12-12).** Not a commercial product. Keep Google fetching low-volume and polite; do NOT add CAPTCHA solvers, rotating proxy pools or other block-circumvention. Context: Google v. SerpApi (N.D. Cal., filed Dec 2025) targets exactly that conduct; Google's DMCA claims were dismissed Jul 2026, amended complaint filed Aug 2026, outcome pending.
 - No secrets in the repo: `.env` is gitignored; GitHub Actions reads repository secrets.
 - User preferences: work in small steps/sections, don't run agents in parallel, update this file on every push.
 
