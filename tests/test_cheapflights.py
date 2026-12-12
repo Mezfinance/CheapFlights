@@ -155,3 +155,41 @@ def test_format_alert_has_links(store, watch):
     title, body = format_alert(a)
     assert "MEL->DPS" in title and "-25%" in title
     assert "jetstar.com" in body and "skyscanner" in body
+
+
+# --- Google Flights direct ------------------------------------------------
+from pathlib import Path
+
+from cheapflights.providers import ProviderError
+from cheapflights.providers.google_direct import _dt, parse_html
+
+FIXTURE = Path(__file__).parent / "fixtures" / "google_mel_dps_2026-12-14.html"
+
+
+def test_google_parse_real_page(watch):
+    """Fixture is a trimmed real response: MEL->DPS, Mon 14 Dec 2026, 2 adults."""
+    out = parse_html(FIXTURE.read_text(), watch, D, url="https://g")
+    assert len(out) == 10  # 11 itineraries, one has no price
+    cheapest = out[0]
+    assert (cheapest.price, cheapest.flight_numbers, cheapest.airlines) == (1471, ["OD5336"], ["Batik Air"])
+    jq33 = next(o for o in out if o.flight_numbers == ["JQ33"])
+    assert jq33.price == 1630 and jq33.depart_time == "2026-12-14T16:00" and jq33.stops == 0
+    conn = next(o for o in out if o.stops == 1)
+    assert conn.flight_numbers == ["JQ974", "JQ106"]
+    assert all(o.booking_url == "https://g" and not o.cached for o in out)
+
+
+def test_google_time_parts():
+    assert _dt([2026, 12, 14], [7]) == "2026-12-14T07:00"
+    assert _dt([2026, 12, 14], [None, 20]) == "2026-12-14T00:20"
+    assert _dt(None, [7]) is None
+
+
+def test_google_blocked_page_raises(watch):
+    with pytest.raises(ProviderError, match="consent"):
+        parse_html("<html>Before you continue to Google: consent</html>", watch, D)
+
+
+def test_google_no_flights(watch):
+    html = '<script class="ds:1">AF_initDataCallback({data:null, errorHasStatus: true, x});</script>'
+    assert parse_html(html, watch, D) == []

@@ -5,10 +5,12 @@ import os
 
 from .base import Provider, ProviderError, filter_offers
 from .duffel import Duffel
+from .google_direct import GoogleFlightsDirect
 from .serpapi_google import SerpApiGoogleFlights
 from .travelpayouts import Travelpayouts
 
-ALL: list[type[Provider]] = [SerpApiGoogleFlights, Duffel, Travelpayouts]
+# GoogleFlightsDirect needs no key and is always on; the rest switch on with their keys.
+ALL: list[type[Provider]] = [GoogleFlightsDirect, SerpApiGoogleFlights, Duffel, Travelpayouts]
 
 
 def active_providers(only: list[str] | None = None) -> list[Provider]:

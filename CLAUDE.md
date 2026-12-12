@@ -13,7 +13,8 @@ in `watches.yaml` is a placeholder.
 - `cheapflights/models.py`: `Watch` (one one-way leg + date window) and `Offer` (one priced itinerary). `Offer.flight_id` = hash of route+date+flight numbers, used to track a specific flight across checks.
 - `cheapflights/config.py`: loads `watches.yaml` and a minimal `.env` loader (no python-dotenv).
 - `cheapflights/providers/`: one module per source; `active_providers()` turns on any provider whose env vars are set.
-  - `serpapi_google.py`: Google Flights via SerpApi (main coverage, includes Jetstar/AirAsia/Virgin etc.)
+  - `google_direct.py`: **primary source, no key.** Fetches google.com/travel/flights directly. Uses `fast-flights` (`create_query` for the protobuf `tfs` param, `fetch_flights_html` for a browser-impersonating fetch) but parses the page itself (`parse_html` / `parse_payload`): the library's parser crashes on unpriced itineraries and drops flight numbers. Payload layout: blocks `payload[2][0]` (best) and `payload[3][0]` (other); itinerary `[0]` = [carrier, names, segments, origin, date, time, dest, date, time, minutes]; price `[1][0][1]`; segment `[22]` = [carrier, number]. Spaces requests `GOOGLE_DELAY_SECONDS` (4) apart and retries `GOOGLE_RETRIES` (1) times when Google serves an interstitial (`sgsync` redirect, seen ~1 in 7 searches). `payload[5]` looks like price-insight numbers (lowest / typical / range) but is not decoded yet.
+  - `serpapi_google.py`: Google Flights via SerpApi, paid fallback only if direct fetching gets blocked
   - `duffel.py`: Duffel live airline fares (needs a `duffel_live_` token for real data)
   - `travelpayouts.py`: Aviasales cached prices, marked `cached=True`; excluded from drop comparisons when live data exists
   - `base.py`: `Provider._request` (timeouts + retry on 429/5xx), `filter_offers` (max_stops / airline filters)
@@ -22,17 +23,20 @@ in `watches.yaml` is a placeholder.
 - `cheapflights/detect.py`: alert rules (`target`, `new_low`, `drop`, `flight_drop`). One merged alert per date; `record_alerts` stores every kind matched so it isn't re-sent at the same price.
 - `cheapflights/notify.py`: formatting + channels. A failure in one channel never blocks the others.
 - `cheapflights/cli.py`: `check [--dry-run] [--provider X]`, `history`, `links`, `providers`.
-- `.github/workflows/poll.yml`: cron every 3h; DB persisted via actions/cache (restore-keys prefix) + uploaded as an artifact.
+- `.github/workflows/poll.yml`: cron hourly; DB persisted via actions/cache (restore-keys prefix) + uploaded as an artifact.
 - `tests/test_cheapflights.py`: parser tests with sample API payloads + detection tests on a temp DB. Run `python -m pytest -q`.
+- `tests/fixtures/google_mel_dps_2026-12-14.html`: trimmed **real** Google response (MEL->DPS, 14 Dec 2026, 2 adults). If Google changes format, capture a new page and update the fixture + parser.
 
 ## Conventions / gotchas
 - Every leg is tracked as a one-way search on purpose (the expensive direction shouldn't hide the cheap one).
 - `run_at` timestamps have microsecond precision; detection compares against the previous `run_at` for that watch.
-- API cost: SerpApi = 1 call per leg per date per check. Keep date windows tight.
+- Google direct = 1 search per leg per date per check, ~5s apart. Free, but Google may block datacenter IPs (GitHub runners); fallbacks are running locally, `GOOGLE_PROXY`, or `SERPAPI_KEY`.
 - No secrets in the repo: `.env` is gitignored; GitHub Actions reads repository secrets.
 - User preferences: work in small steps/sections, don't run agents in parallel, update this file on every push.
 
-## Status (2026-12-11)
-- v0.1 complete: providers, storage, detection, notifications, CLI, scheduled workflow, 14 passing tests.
-- Not yet verified against live APIs (no keys in the build session). The parsers follow each API's documented response shape; the first live run should be `check --dry-run -v`.
-- Ideas not built: web UI for adding watches, multi-origin watches (e.g. MEL+AVV), round-trip pricing, flex "±N days" shorthand, charts of price history.
+## Status (2026-12-12)
+- v0.2: added keyless direct Google Flights provider; workflow now hourly. 18 passing tests.
+- Google direct **verified live** from the build container on 2026-12-12: MEL->DPS 12-18 Dec, 2 adults, all 7 dates returned 9-10 itineraries each (after adding the retry). Cheapest seen: JQ35 Tue 15 Dec $1,426; TransNusa 8B19 Sun 13 Dec $1,322 (totals for 2).
+- SerpApi / Duffel / Travelpayouts parsers are still unverified against live responses (no keys).
+- Not yet verified: whether Google blocks GitHub Actions runner IPs.
+- Ideas not built: decode Google price insights (`payload[5]`), web UI for adding watches, multi-origin watches (e.g. MEL+AVV), round-trip pricing, flex "±N days" shorthand, charts of price history.

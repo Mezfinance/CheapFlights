@@ -1,8 +1,8 @@
 # Flights to watch. Each leg is tracked separately (one-way), so a pricey
 # outbound doesn't hide a cheap return. Dates are departure dates.
 #
-# API cost: each check makes one Google Flights call per leg per date.
-# 2 legs x 7 dates = 14 calls per check. Keep date windows tight.
+# Each check makes one Google Flights search per leg per date, spaced a few
+# seconds apart (2 legs x 7 dates = 14 searches, about 1.5 minutes). Free.
 
 settings:
   currency: AUD

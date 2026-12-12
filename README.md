@@ -10,7 +10,8 @@ price history, and alerts you when a fare falls.
 
 | Source | What it gives | Key |
 |---|---|---|
-| **Google Flights** (via SerpApi) | Nearly every airline on a route: Jetstar, Virgin, Qantas, AirAsia, Batik, Garuda, Scoot, Singapore, Malaysia... plus Google's "prices are low/typical/high" verdict | `SERPAPI_KEY` |
+| **Google Flights** (fetched directly) | Nearly every airline on a route: Jetstar, Virgin, Qantas, Batik, TransNusa, Garuda, AirAsia, Scoot... with flight numbers, so individual flights can be tracked | none, always on |
+| **Google Flights** (via SerpApi) | Paid fallback if Google starts blocking direct fetches | `SERPAPI_KEY` |
 | **Duffel** | Live bookable fares straight from airline systems | `DUFFEL_TOKEN` |
 | **Travelpayouts** (Aviasales) | Free cached prices from other people's recent searches. Used as a hint only, never as the basis for a drop alert when live prices exist | `TRAVELPAYOUTS_TOKEN` |
 
@@ -35,7 +36,7 @@ The same price is never announced twice. Channels: [ntfy](https://ntfy.sh) push
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env        # add at least SERPAPI_KEY and NTFY_TOPIC
+cp .env.example .env        # add NTFY_TOPIC for phone alerts; no API keys required
 # edit watches.yaml: set your origin airport and dates
 python -m cheapflights providers
 python -m cheapflights check --dry-run
@@ -46,15 +47,19 @@ python -m cheapflights links MEL DPS 2026-12-14 --adults 2
 
 ## Run it on a schedule (free, no server)
 
-`.github/workflows/poll.yml` runs `check` every 3 hours on GitHub Actions and keeps
+`.github/workflows/poll.yml` runs `check` every hour on GitHub Actions and keeps
 the price history in the Actions cache. Add your keys under
 **Settings → Secrets and variables → Actions** (same names as `.env.example`), then
 trigger it once from the Actions tab.
 
-**Budget the API calls.** Each check makes one Google Flights call per leg per date.
-A 7-day window on one leg every 3 hours is ~56 calls/day, which is beyond SerpApi's
-free tier. Narrow the date window, poll less often, or use a paid plan while you're
-actively hunting.
+**About direct Google fetching.** It reads the same page your browser gets, using
+the open-source `fast-flights` library to build the query and our own parser for
+the results. Searches are spaced a few seconds apart. Google occasionally serves an
+interstitial page instead of results; the provider retries once with a fresh
+session, which cleared it in testing. Google can change its page format or block
+datacenter IPs (GitHub runners) at any time. If that happens: run `check` from your
+own computer, set `GOOGLE_PROXY`, or add a `SERPAPI_KEY` as a paid fallback.
+Google's terms don't permit automated access, so keep the volume personal-scale.
 
 ## On the last-minute thesis
 
